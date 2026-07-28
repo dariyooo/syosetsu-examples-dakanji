@@ -1,0 +1,54 @@
+name: syosetu-fetch-test
+
+# One-off probe: can a GitHub Actions runner fetch syosetu pages, or are the
+# shared Azure IP ranges blocked? Gates the whole crawler design (plan risk 1).
+
+on:
+  push:
+    branches: [actions-fetch-test]
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Runner egress IP
+        run: curl -sS --max-time 15 https://api.ipify.org || true
+
+      - name: Fetch chapter page
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+          code=$(curl -sS -A "$UA" --max-time 30 -w '%{http_code}' -o chapter.html https://ncode.syosetu.com/n9669bk/1/) || code=000
+          size=$(wc -c < chapter.html || echo 0)
+          echo "chapter page: HTTP $code, $size bytes"
+          echo "--- first 300 bytes ---"
+          head -c 300 chapter.html; echo
+          if [ "$code" != "200" ]; then echo "::error::chapter fetch failed with HTTP $code"; exit 1; fi
+          if ! grep -q 'p-novel__text' chapter.html; then
+            echo "::error::200 but no p-novel__text marker - likely a block/interstitial page"
+            exit 1
+          fi
+          echo "chapter page contains real novel markup"
+
+      - name: Fetch index page
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+          code=$(curl -sS -A "$UA" --max-time 30 -w '%{http_code}' -o index.html https://ncode.syosetu.com/n9669bk/) || code=000
+          echo "index page: HTTP $code, $(wc -c < index.html) bytes"
+          if [ "$code" != "200" ]; then echo "::error::index fetch failed with HTTP $code"; exit 1; fi
+
+      - name: Fetch official narou API
+        run: |
+          code=$(curl -sS --max-time 30 -w '%{http_code}' -o api.json 'https://api.syosetu.com/novelapi/api/?out=json&lim=1') || code=000
+          echo "narou API: HTTP $code"
+          head -c 500 api.json; echo
+          if [ "$code" != "200" ]; then echo "::warning::official API fetch failed with HTTP $code"; fi
+
+      - name: Second chapter fetch after 5s (rate-limit sniff)
+        run: |
+          sleep 5
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+          code=$(curl -sS -A "$UA" --max-time 30 -w '%{http_code}' -o chapter2.html https://ncode.syosetu.com/n9669bk/2/) || code=000
+          echo "second chapter: HTTP $code, $(wc -c < chapter2.html) bytes"
+          if [ "$code" != "200" ]; then echo "::error::second fetch failed with HTTP $code"; exit 1; fi
