@@ -1,9 +1,9 @@
 """The build's input: the Syosetu corpus of ml-datasets and the words the extractor found in its sentences.
 
-Corpus directory (written by ml-datasets):
+Corpus directory: the split folder of ml-datasets' syosetu_jpn (``datasets/language_modeling/syosetu_jpn/all``)
 
-    works.parquet          one row per work: ncode, title, author, user_id, removed_on (null while it is online)
-    sentences/*.parquet    one row per sentence: ncode, chapter, line, text
+    works.parquet             one row per work: ncode, title, author, user_id, removed_on (null while online), ...
+    sentences-00000.parquet … one row per sentence: sentence, ncode, chapter, line
 
 Words file (JSON Lines, written by DaLang's extractor), one line per sentence:
 
@@ -16,6 +16,7 @@ A sentence without a line in the words file is not used.
 """
 
 import json
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -62,11 +63,14 @@ def read_works(corpus_dir: Path) -> dict[str, Work]:
     }
 
 
+SHARD_NAME = re.compile(r"^sentences-\d{5}\.parquet$")
+
+
 def _sentence_texts(corpus_dir: Path) -> Iterator[tuple[tuple[str, int, int], str]]:
-    for shard in sorted((corpus_dir / "sentences").glob("*.parquet")):
-        table = pq.read_table(shard, columns=["ncode", "chapter", "line", "text"])
+    for shard in sorted(path for path in corpus_dir.iterdir() if SHARD_NAME.match(path.name)):
+        table = pq.read_table(shard, columns=["sentence", "ncode", "chapter", "line"])
         for row in table.to_pylist():
-            yield (row["ncode"], row["chapter"], row["line"]), row["text"]
+            yield (row["ncode"], row["chapter"], row["line"]), row["sentence"]
 
 
 def read_sentences(corpus_dir: Path, words_file: Path) -> list[Sentence]:

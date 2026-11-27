@@ -19,7 +19,7 @@ def test_index_has_required_fields():
 
 def _corpus(tmp_path):
     corpus = tmp_path / "corpus"
-    (corpus / "sentences").mkdir(parents=True)
+    corpus.mkdir()
     works = [
         {
             "ncode": "n0001aa",
@@ -33,12 +33,12 @@ def _corpus(tmp_path):
     ]
     pq.write_table(pa.Table.from_pylist(works), corpus / "works.parquet")
     sentences = [
-        {"ncode": "n0001aa", "chapter": 1, "line": 1, "text": "猫がご飯を食べている。"},
-        {"ncode": "n0002bb", "chapter": 1, "line": 1, "text": "犬も食べるのが好きだ。"},
-        {"ncode": "n0003cc", "chapter": 1, "line": 1, "text": "消えた作品の文です。"},
-        {"ncode": "n0002bb", "chapter": 2, "line": 4, "text": "分析されていない文。"},
+        {"sentence": "猫がご飯を食べている。", "ncode": "n0001aa", "chapter": 1, "line": 1},
+        {"sentence": "犬も食べるのが好きだ。", "ncode": "n0002bb", "chapter": 1, "line": 1},
+        {"sentence": "消えた作品の文です。", "ncode": "n0003cc", "chapter": 1, "line": 1},
+        {"sentence": "分析されていない文。", "ncode": "n0002bb", "chapter": 2, "line": 4},
     ]
-    pq.write_table(pa.Table.from_pylist(sentences), corpus / "sentences" / "shard-00000.parquet")
+    pq.write_table(pa.Table.from_pylist(sentences), corpus / "sentences-00000.parquet")
     words = tmp_path / "words.jsonl"
     lines = [
         {
