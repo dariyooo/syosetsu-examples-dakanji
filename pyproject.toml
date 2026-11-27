@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "dalang-dict-utils",
+    "pyarrow>=26.0.1",
 ]
 
 [dependency-groups]
