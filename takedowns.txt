@@ -1,0 +1,2 @@
+# Takedown list: works left out of every future pack, one ncode per line (released packs stay as they are).
+# Format: <ncode>  # <date>, <how the request came in>
