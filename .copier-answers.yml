@@ -1,0 +1,12 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.5.1
+_src_path: gh:dariyooo/dalang-dict-authoring
+committed_outputs: ''
+dalang_dict_utils_tag: v0.5.1
+description: Example sentences from Syosetu web novels for DaKanji
+external_release: true
+github_owner: dariyooo
+module_name: syosetsu_examples
+node_version: ''
+python_version: '3.12'
+repo_name: syosetsu-examples-dakanji
